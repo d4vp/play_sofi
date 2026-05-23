@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sofía 🌸🕹️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #D4537E;
+    --pink-light: #f7c0d3;
+    --pink-pale: #fdf0f4;
+    --teal: #3ABFA0;
+    --cream: #fdf8f2;
+    --dark: #2a1f2d;
+    --muted: #8a7a8a;
+    --border: rgba(212,83,126,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── INTRO ── */
+  #intro {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: var(--cream);
+    z-index: 200;
+    padding: 2rem;
+    text-align: center;
+    transition: opacity 0.6s, transform 0.6s;
+  }
+  #intro.hide { opacity: 0; transform: scale(1.05); pointer-events: none; }
+  .intro-petal { font-size: 56px; margin-bottom: 1.2rem; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .intro-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; color: var(--dark);
+    margin-bottom: 0.5rem; line-height: 1.2;
+  }
+  .intro-title em { font-style: italic; color: var(--pink); }
+  .intro-sub { font-size: 14px; color: var(--muted); margin-bottom: 0.6rem; line-height: 1.6; }
+  .intro-resume-badge {
+    display: inline-block;
+    background: var(--pink-pale);
+    color: var(--pink);
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 50px;
+    margin-bottom: 1.6rem;
+    border: 1px solid var(--pink-light);
+  }
+  .intro-btn {
+    background: var(--pink); color: #fff; border: none;
+    padding: 14px 36px; border-radius: 50px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    cursor: pointer; letter-spacing: 0.5px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 20px rgba(212,83,126,0.3);
+    margin-bottom: 10px;
+  }
+  .intro-btn:active { transform: scale(0.96); }
+  .intro-hint { font-size: 12px; color: var(--muted); margin-top: 0.4rem; }
+
+  /* ── GAME ── */
+  #game {
+    width: 100%; height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 0.8rem 1rem 1rem;
+    gap: 10px; opacity: 0;
+    transition: opacity 0.6s;
+  }
+  #game.visible { opacity: 1; }
+
+  .top-bar {
+    width: 100%; display: flex;
+    align-items: center; justify-content: space-between;
+    max-width: 360px;
+  }
+  .level-title { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--dark); }
+  .level-title em { font-style: italic; color: var(--pink); }
+  .reset-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 18px; opacity: 0.45;
+    transition: opacity 0.2s, transform 0.15s;
+    padding: 4px; border-radius: 8px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .reset-btn:active { opacity: 0.9; transform: rotate(30deg); }
+
+  .dots { display: flex; gap: 5px; }
+  .dot { width: 24px; height: 5px; border-radius: 3px; background: var(--border); transition: background 0.4s, width 0.3s; }
+  .dot.done { background: var(--pink); }
+  .dot.active { background: var(--pink-light); width: 32px; }
+
+  #canvas-wrap {
+    border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 32px rgba(212,83,126,0.08);
+    flex-shrink: 0;
+  }
+  canvas#maze { display: block; touch-action: none; }
+
+  .hint-text { font-size: 11px; color: var(--muted); letter-spacing: 0.3px; }
+
+  #controls {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(2, 56px);
+    gap: 6px;
+  }
+  .ctrl {
+    width: 56px; height: 56px; border-radius: 14px;
+    border: 1px solid var(--border); background: white;
+    font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--dark);
+    transition: background 0.1s, transform 0.1s, box-shadow 0.1s;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .ctrl:active { background: var(--pink-pale); transform: scale(0.91); box-shadow: none; }
+
+  /* ── OVERLAYS SHARED ── */
+  .overlay {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 1.5rem;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: white; border-radius: 24px;
+    max-width: 320px; width: 100%;
+    text-align: center;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* ── REWARD ── */
+  #reward-overlay { background: rgba(42,31,45,0.6); z-index: 100; }
+  #reward-card { padding: 2rem 1.5rem; }
+  .rew-emoji { font-size: 52px; margin-bottom: 12px; display: block; }
+  .rew-lvl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .rew-msg { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--dark); line-height: 1.55; margin-bottom: 1.5rem; }
+  .rew-btn {
+    width: 100%; padding: 13px; border-radius: 50px;
+    border: 1.5px solid var(--pink); background: transparent;
+    color: var(--pink); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .rew-btn:active { background: var(--pink); color: white; }
+
+  /* ── FINAL ── */
+  #final-overlay { background: rgba(42,31,45,0.7); z-index: 110; }
+  #final-card { padding: 2.5rem 1.5rem; }
+  .final-emoji { font-size: 60px; display: block; margin-bottom: 14px; }
+  .final-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--dark); margin-bottom: 10px; }
+  .final-msg { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 1.5rem; }
+  .final-msg strong { color: var(--pink); font-weight: 500; }
+  .final-btn {
+    width: 100%; padding: 13px; border-radius: 50px;
+    border: none; background: var(--pink); color: white;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; box-shadow: 0 4px 16px rgba(212,83,126,0.3);
+    transition: transform 0.1s;
+  }
+  .final-btn:active { transform: scale(0.97); }
+
+  /* ── RESET WARNING ── */
+  #reset-overlay { background: rgba(42,31,45,0.55); z-index: 120; }
+  #reset-card { padding: 2rem 1.5rem; }
+  .reset-warn-emoji { font-size: 44px; display: block; margin-bottom: 12px; }
+  .reset-warn-title { font-family: 'Playfair Display', serif; font-size: 19px; color: var(--dark); margin-bottom: 8px; }
+  .reset-warn-msg { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 1.4rem; }
+  .reset-btns { display: flex; flex-direction: column; gap: 8px; }
+  .btn-cancel {
+    width: 100%; padding: 12px; border-radius: 50px;
+    border: 1.5px solid var(--pink); background: transparent;
+    color: var(--pink); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .btn-cancel:active { background: var(--pink-pale); }
+  .btn-confirm-reset {
+    width: 100%; padding: 12px; border-radius: 50px;
+    border: 1px solid rgba(138,122,138,0.3); background: transparent;
+    color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer;
+  }
+  .btn-confirm-reset:active { background: #f5f0f5; }
+
+  /* ── PARTICLES ── */
+  #particles { position: fixed; inset: 0; pointer-events: none; z-index: 99; }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-petal">🌸</div>
+  <h1 class="intro-title">Hola,<br><em>Sofía</em></h1>
+  <p class="intro-sub">Te preparé algo pequeño.<br>5 laberintos, 5 sorpresas.<br>Solo para ti.</p>
+  <div class="intro-resume-badge" id="intro-badge" style="display:none">✨ Tienes progreso guardado</div>
+  <button class="intro-btn" onclick="startGame()">Empezar a jugar</button>
+  <p class="intro-hint">Usa los botones, el teclado o desliza la pantalla</p>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div class="top-bar">
+    <span class="level-title">Nivel <em id="lvl-num">1</em> de 5</span>
+    <div class="dots">
+      <div class="dot active" id="d0"></div>
+      <div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div>
+      <div class="dot" id="d3"></div>
+      <div class="dot" id="d4"></div>
+    </div>
+    <button class="reset-btn" onclick="askReset()" title="Reiniciar">↺</button>
+  </div>
+  <div id="canvas-wrap">
+    <canvas id="maze"></canvas>
+  </div>
+  <p class="hint-text">Llega a la 🌸 para la sorpresa</p>
+  <div id="controls">
+    <div></div>
+    <button class="ctrl" id="bu">↑</button>
+    <div></div>
+    <button class="ctrl" id="bl">←</button>
+    <button class="ctrl" id="bd">↓</button>
+    <button class="ctrl" id="br">→</button>
+  </div>
+</div>
+
+<!-- REWARD -->
+<div class="overlay" id="reward-overlay">
+  <div class="card" id="reward-card">
+    <span class="rew-emoji" id="rew-emoji"></span>
+    <div class="rew-lvl" id="rew-lvl"></div>
+    <div class="rew-msg" id="rew-msg"></div>
+    <button class="rew-btn" id="rew-btn">Continuar →</button>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div class="overlay" id="final-overlay">
+  <div class="card" id="final-card">
+    <span class="final-emoji">🌹</span>
+    <h2 class="final-title">¡Lo lograste, Sofía!</h2>
+    <p class="final-msg">
+      Cada laberinto era una excusa para decirte algo bonito.<br><br>
+      Me alegra mucho que estemos conociéndonos.<br>
+      Ojalá quieras seguir jugando… <strong>conmigo</strong>. 💕
+    </p>
+    <button class="final-btn" onclick="restartGame()">Jugar de nuevo 🌸</button>
+  </div>
+</div>
+
+<!-- RESET WARNING -->
+<div class="overlay" id="reset-overlay">
+  <div class="card" id="reset-card">
+    <span class="reset-warn-emoji">🌼</span>
+    <h3 class="reset-warn-title">¿Empezar de cero?</h3>
+    <p class="reset-warn-msg">
+      Se borrarán todos tus niveles completados.<br>
+      ¡Pero no pasa nada! Las sorpresas siempre van a estar aquí. 🤍
+    </p>
+    <div class="reset-btns">
+      <button class="btn-cancel" onclick="closeReset()">No, seguir jugando 🌸</button>
+      <button class="btn-confirm-reset" onclick="confirmReset()">Sí, reiniciar desde el inicio</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="particles"></canvas>
+
+<script>
+const SAVE_KEY = 'sofia_maze_level';
+const REWARDS = [
+  { emoji:"🌸", msg:"Eres de esas personas que uno encuentra y no quiere dejar de conocer." },
+  { emoji:"💫", msg:"Tu sonrisa hace que hasta los laberintos valgan la pena." },
+  { emoji:"🌺", msg:"Me gusta cómo eres. Sin filtros, sin poses. Solo tú." },
+  { emoji:"💌", msg:"Cada que te veo es el mejor momento de mi día." },
+  { emoji:"🌹", msg:"Sofía, me alegra mucho que estés aquí. Espero haberte sacado una sonrisa." }
+];
+
+// Easier: 7×7 grid
+const COLS = 7, ROWS = 7;
+let CELL, W, H;
+let currentLevel = 0;
+let grid, player, goal;
+let particles = [];
+let animId = null;
+
+const mazeCanvas = document.getElementById('maze');
+const ctx = mazeCanvas.getContext('2d');
+const pCanvas = document.getElementById('particles');
+const pCtx = pCanvas.getContext('2d');
+
+// ── SAVE / LOAD ──
+function saveProgress() {
+  try { localStorage.setItem(SAVE_KEY, currentLevel.toString()); } catch(e) {}
+}
+function loadProgress() {
+  try { return parseInt(localStorage.getItem(SAVE_KEY) || '0', 10); } catch(e) { return 0; }
+}
+function clearProgress() {
+  try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+}
+
+// ── CANVAS SIZE ──
+function sizeCanvas() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const available = Math.min(vw - 32, vh - 44 - 20 - 118 - 70);
+  const size = Math.max(220, Math.min(360, available));
+  CELL = Math.floor(size / COLS);
+  W = CELL * COLS;
+  H = CELL * ROWS;
+  mazeCanvas.width = W;
+  mazeCanvas.height = H;
+}
+
+function idx(c, r) { return r * COLS + c; }
+
+// ── MAZE GENERATION ──
+function generateMaze(seed) {
+  let s = seed;
+  function rng() { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; }
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const cells = Array.from({ length: COLS * ROWS }, (_, i) => ({
+    c: i % COLS, r: Math.floor(i / COLS),
+    walls: { top: true, right: true, bottom: true, left: true },
+    visited: false
+  }));
+  const stack = [cells[0]];
+  cells[0].visited = true;
+  const dirs = [
+    { dc: 0, dr: -1, w: 'top',    ow: 'bottom' },
+    { dc: 1, dr:  0, w: 'right',  ow: 'left'   },
+    { dc: 0, dr:  1, w: 'bottom', ow: 'top'    },
+    { dc:-1, dr:  0, w: 'left',   ow: 'right'  }
+  ];
+  while (stack.length) {
+    const cur = stack[stack.length - 1];
+    const neighbors = shuffle(dirs).map(d => {
+      const nc = cur.c + d.dc, nr = cur.r + d.dr;
+      if (nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS && !cells[idx(nc, nr)].visited)
+        return { cell: cells[idx(nc, nr)], d };
+      return null;
+    }).filter(Boolean);
+    if (neighbors.length) {
+      const { cell: next, d } = neighbors[0];
+      cur.walls[d.w] = false;
+      next.walls[d.ow] = false;
+      next.visited = true;
+      stack.push(next);
+    } else stack.pop();
+  }
+  return cells;
+}
+
+// ── DRAW ──
+function drawMaze() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#fdf8f2';
+  ctx.fillRect(0, 0, W, H);
+
+  // subtle start glow
+  ctx.fillStyle = 'rgba(212,83,126,0.06)';
+  ctx.beginPath();
+  ctx.arc(CELL / 2, CELL / 2, CELL * 0.45, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(212,83,126,0.28)';
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  for (const cell of grid) {
+    const x = cell.c * CELL, y = cell.r * CELL;
+    ctx.beginPath();
+    if (cell.walls.top)    { ctx.moveTo(x, y);        ctx.lineTo(x + CELL, y); }
+    if (cell.walls.right)  { ctx.moveTo(x + CELL, y); ctx.lineTo(x + CELL, y + CELL); }
+    if (cell.walls.bottom) { ctx.moveTo(x, y + CELL); ctx.lineTo(x + CELL, y + CELL); }
+    if (cell.walls.left)   { ctx.moveTo(x, y);        ctx.lineTo(x, y + CELL); }
+    ctx.stroke();
+  }
+
+  // Goal flower
+  const gx = goal.c * CELL + CELL / 2;
+  const gy = goal.r * CELL + CELL / 2;
+  ctx.font = `${Math.floor(CELL * 0.58)}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'; // Un círculo blanco semi-transparente
+  ctx.beginPath();
+  ctx.arc(gx, gy, CELL * 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillText('🌸', gx, gy);
+
+  // Player heart
+  const px = player.c * CELL + CELL / 2;
+  const py = player.r * CELL + CELL / 2;
+  const r = CELL * 0.3;
+  ctx.beginPath();
+  ctx.arc(px, py, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#D4537E';
+  ctx.fill();
+  ctx.fillStyle = 'white';
+  ctx.font = `${Math.floor(r * 1.3)}px serif`;
+  ctx.fillText('♥', px, py + 1);
+}
+
+// ── MOVE ──
+function tryMove(dc, dr) {
+  const cell = grid[idx(player.c, player.r)];
+  const wallMap = { '0,-1': 'top', '1,0': 'right', '0,1': 'bottom', '-1,0': 'left' };
+  const wall = wallMap[`${dc},${dr}`];
+  if (!wall || cell.walls[wall]) return;
+  player.c += dc;
+  player.r += dr;
+  drawMaze();
+  if (player.c === goal.c && player.r === goal.r) setTimeout(showReward, 180);
+}
+
+// ── LEVEL ──
+function initLevel(lvl) {
+  grid = generateMaze(lvl * 7919 + 1337);
+  player = { c: 0, r: 0 };
+  goal = { c: COLS - 1, r: ROWS - 1 };
+  drawMaze();
+  updateDots();
+  saveProgress();
+}
+
+function updateDots() {
+  for (let i = 0; i < 5; i++) {
+    const d = document.getElementById('d' + i);
+    d.className = 'dot' + (i < currentLevel ? ' done' : i === currentLevel ? ' active' : '');
+  }
+  document.getElementById('lvl-num').textContent = currentLevel + 1;
+}
+
+// ── REWARD ──
+function showReward() {
+  launchParticles(false);
+  const r = REWARDS[currentLevel];
+  document.getElementById('rew-emoji').textContent = r.emoji;
+  document.getElementById('rew-lvl').textContent = `Nivel ${currentLevel + 1} superado ✓`;
+  document.getElementById('rew-msg').textContent = r.msg;
+  document.getElementById('rew-btn').textContent = currentLevel === 4 ? 'Ver final ✨' : `Nivel ${currentLevel + 2} →`;
+  document.getElementById('reward-overlay').classList.add('show');
+}
+
+document.getElementById('rew-btn').addEventListener('click', () => {
+  document.getElementById('reward-overlay').classList.remove('show');
+  if (currentLevel === 4) {
+    showFinal();
+  } else {
+    currentLevel++;
+    initLevel(currentLevel);
+  }
+});
+
+function showFinal() {
+  clearProgress();
+  launchParticles(true);
+  document.getElementById('final-overlay').classList.add('show');
+}
+
+function restartGame() {
+  document.getElementById('final-overlay').classList.remove('show');
+  currentLevel = 0;
+  initLevel(0);
+}
+
+// ── RESET ──
+function askReset() {
+  document.getElementById('reset-overlay').classList.add('show');
+}
+function closeReset() {
+  document.getElementById('reset-overlay').classList.remove('show');
+}
+function confirmReset() {
+  document.getElementById('reset-overlay').classList.remove('show');
+  clearProgress();
+  currentLevel = 0;
+  initLevel(0);
+}
+
+// ── CONTROLS ──
+document.getElementById('bu').addEventListener('click', () => tryMove(0, -1));
+document.getElementById('bd').addEventListener('click', () => tryMove(0, 1));
+document.getElementById('bl').addEventListener('click', () => tryMove(-1, 0));
+document.getElementById('br').addEventListener('click', () => tryMove(1, 0));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowUp')    { e.preventDefault(); tryMove(0, -1); }
+  if (e.key === 'ArrowDown')  { e.preventDefault(); tryMove(0, 1); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); tryMove(-1, 0); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); tryMove(1, 0); }
+});
+
+let tx = 0, ty = 0;
+document.getElementById('canvas-wrap').addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+}, { passive: true });
+document.getElementById('canvas-wrap').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > Math.abs(dy)) { dx > 0 ? tryMove(1, 0) : tryMove(-1, 0); }
+  else { dy > 0 ? tryMove(0, 1) : tryMove(0, -1); }
+}, { passive: true });
+
+// ── PARTICLES ──
+function launchParticles(big) {
+  pCanvas.width = window.innerWidth;
+  pCanvas.height = window.innerHeight;
+  const shapes = ['♥', '🌸', '✿', '·', '✦', '❋'];
+  const colors = ['#D4537E','#ed93b1','#f7c0d3','#5DCAA5','#f4a0bf','#ffb3cc'];
+  const count = big ? 70 : 35;
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * pCanvas.width,
+      y: pCanvas.height + 10,
+      vx: (Math.random() - 0.5) * 2.5,
+      vy: -(2.5 + Math.random() * 4.5),
+      alpha: 1,
+      size: 13 + Math.random() * 15,
+      shape: shapes[Math.floor(Math.random() * shapes.length)],
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+  if (!animId) animParticles();
+}
+
+function animParticles() {
+  pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+  particles = particles.filter(p => p.alpha > 0.04);
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.alpha -= 0.013;
+    pCtx.globalAlpha = p.alpha;
+    pCtx.font = `${p.size}px serif`;
+    pCtx.fillStyle = p.color;
+    pCtx.textAlign = 'center';
+    pCtx.fillText(p.shape, p.x, p.y);
+  }
+  pCtx.globalAlpha = 1;
+  animId = particles.length > 0 ? requestAnimationFrame(animParticles) : null;
+}
+
+// ── START ──
+function startGame() {
+  document.getElementById('intro').classList.add('hide');
+  const g = document.getElementById('game');
+  g.classList.add('visible');
+  sizeCanvas();
+  initLevel(currentLevel);
+}
+
+// ── INIT ──
+(function() {
+  const saved = loadProgress();
+  if (saved > 0) {
+    currentLevel = saved;
+    document.getElementById('intro-badge').style.display = 'inline-block';
+    document.querySelector('.intro-sub').innerHTML =
+      `Tienes el nivel <strong style="color:var(--pink)">${saved + 1}</strong> esperándote.<br>5 laberintos, 5 sorpresas.`;
+  }
+})();
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('game').classList.contains('visible')) {
+    sizeCanvas();
+    drawMaze();
+  }
+});
+</script>
+</body>
+</html>
